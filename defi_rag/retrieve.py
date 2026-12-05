@@ -4,6 +4,7 @@
     python -m defi_rag.retrieve "question" [mode] # mode: dense, bm25, hybrid, rerank (default)
 """
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -44,6 +45,10 @@ def load_chunks() -> list[dict]:
     return [json.loads(line) for line in CHUNKS.open()]
 
 
+def chunks_hash() -> str:
+    return hashlib.sha256(CHUNKS.read_bytes()).hexdigest()
+
+
 def embedder() -> TextEmbedding:
     return TextEmbedding(EMBEDDER, cache_dir=str(MODELS), threads=THREADS)
 
@@ -60,14 +65,15 @@ def build() -> None:
     bm25 = bm25s.BM25()
     bm25.index(bm25s.tokenize(texts, show_progress=False), show_progress=False)
     bm25.save(str(INDEX / "bm25"))
-    (INDEX / "ids.json").write_text(json.dumps([c["id"] for c in chunks]))
+    (INDEX / "chunks.sha256").write_text(chunks_hash())
     print(f"indexed {len(chunks)} chunks in {INDEX}")
 
 
 class Retriever:
     def __init__(self) -> None:
         self.chunks = load_chunks()
-        if json.loads((INDEX / "ids.json").read_text()) != [c["id"] for c in self.chunks]:
+        stamp = INDEX / "chunks.sha256"
+        if not stamp.exists() or stamp.read_text() != chunks_hash():
             raise SystemExit("index does not match data/chunks.jsonl, run: python -m defi_rag.retrieve build")
         self.vectors = np.load(INDEX / "dense.npy")
         self.bm25 = bm25s.BM25.load(str(INDEX / "bm25"))

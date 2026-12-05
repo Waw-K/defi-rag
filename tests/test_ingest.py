@@ -66,6 +66,8 @@ def test_long_table_is_split_on_rows_not_mid_word():
 
 def test_anchor_suffix_is_removed_from_headings():
     assert chunk_page(page("# Rewards [#rewards]\n\n" + "x " * 150))[0]["section"] == "Rewards"
+    assert chunk_page(page("    ### Indented [#i]\n\n" + "x " * 150))[0]["section"] == "Indented"
+    assert chunk_page(page("# Net APY \\[!toc] [#net-apy]\n\n" + "x " * 150))[0]["section"] == "Net APY"
 
 
 def test_title_falls_back_to_first_heading_then_url():

@@ -13,7 +13,7 @@ FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 FENCE = re.compile(r"^(```|~~~)", re.M)
 # shortcut: also drops `<T>` in inline code and <https://...> autolinks, fine for retrieval, revisit if answers need them
 TAG = re.compile(r"</?[A-Za-z][^<>]*/?>")
-HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+HEADING = re.compile(r"^[ \t]*(#{1,6})\s+(.+?)\s*#*\s*$")
 
 
 def split_fences(text: str) -> list[tuple[bool, str]]:
@@ -85,7 +85,7 @@ def chunk_page(page: dict) -> list[dict]:
         for line in part.splitlines(keepends=True):
             if m := HEADING.match(line):
                 level = len(m.group(1))
-                heading = re.sub(r"\s*\[#[^\]]*\]$", "", m.group(2))  # Morpho appends [#anchor]
+                heading = re.sub(r"(\s*\\?\[(#[^\]]*|!toc)\\?\])+$", "", m.group(2))  # Morpho: [#anchor], \[!toc]
                 path = path[: level - 1] + [""] * (level - 1 - len(path)) + [heading]
                 sections.append((" > ".join(h for h in path if h), []))
             else:
